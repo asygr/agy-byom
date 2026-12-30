@@ -155,7 +155,7 @@ func validateConfig(cfg *Config, strictSubagentEfforts bool) error {
 				}
 			}
 			if len(m.Inputs) == 0 {
-				m.Inputs = []string{"text"}
+				m.Inputs = DefaultInputs()
 			}
 			if m.ContextWindow <= 0 {
 				m.ContextWindow = 200000

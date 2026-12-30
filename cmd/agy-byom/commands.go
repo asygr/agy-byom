@@ -388,12 +388,6 @@ func cmdAddProvider(args []string) error {
 		return fail(errors.New("--efforts/--default-effort/--thinking-mode require reasoning support (drop --reasoning off)"))
 	}
 
-	modelSupplied := false
-	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "model" {
-			modelSupplied = true
-		}
-	})
 	modelRaw := strings.TrimSpace(*modelFlag)
 	if modelRaw == "" {
 		modelRaw = presetModel.ID
@@ -453,7 +447,7 @@ func cmdAddProvider(args []string) error {
 			Name:          mid,
 			Enabled:       true,
 			Hidden:        *hiddenFlag,
-			Inputs:        []string{"text"},
+			Inputs:        config.DefaultInputs(),
 			Reasoning:     reasoning,
 			ContextWindow: ctxWin,
 			MaxTokens:     maxOut,
@@ -461,7 +455,7 @@ func cmdAddProvider(args []string) error {
 			SupportsTools: true,
 			Roles:         roles,
 		}
-		if !modelSupplied && len(presetModel.Inputs) > 0 {
+		if mid == presetModel.ID && len(presetModel.Inputs) > 0 {
 			mc.Inputs = append([]string(nil), presetModel.Inputs...)
 		}
 		if mc.Reasoning {
@@ -535,6 +529,7 @@ func cmdAddProvider(args []string) error {
 		return fail(err)
 	}
 	if saved != nil {
+		keepSavedInputs(prov.Models, saved.Models)
 		if config.SameBaseURLOrigin(prov.BaseURL, saved.BaseURL) {
 			prov.CustomHeaders = saved.CustomHeaders
 		}
@@ -655,6 +650,18 @@ func probeLocalRuntimesDirect() []localDetected {
 	return out
 }
 
+// keepSavedInputs keeps what the vault already says each model accepts, so
+// adding a model again does not tick image after the user unticked it.
+func keepSavedInputs(models, saved []config.ModelConfig) {
+	for i := range models {
+		for _, old := range saved {
+			if old.ID == models[i].ID && len(old.Inputs) > 0 {
+				models[i].Inputs = append([]string(nil), old.Inputs...)
+			}
+		}
+	}
+}
+
 func cmdDetectLocal(args []string) error {
 	fs := flag.NewFlagSet("detect-local", flag.ExitOnError)
 	cfgPath := fs.String("config", "", "Path to config.json vault")
@@ -682,7 +689,7 @@ func cmdDetectLocal(args []string) error {
 					Alias:         config.SanitizeModelAlias(mid),
 					Name:          mid,
 					Enabled:       true,
-					Inputs:        []string{"text"},
+					Inputs:        config.DefaultInputs(),
 					ContextWindow: 128000,
 					MaxTokens:     16384,
 					DefaultMaxOut: 8192,
@@ -703,6 +710,7 @@ func cmdDetectLocal(args []string) error {
 			updated := false
 			for i := range cfg.Providers {
 				if cfg.Providers[i].ID == rt.ID {
+					keepSavedInputs(prov.Models, cfg.Providers[i].Models)
 					cfg.Providers[i] = prov
 					updated = true
 					break
@@ -1205,7 +1213,7 @@ func cmdChatGPT(args []string) error {
 				}
 				inputs := m.Inputs
 				if len(inputs) == 0 {
-					inputs = []string{"text", "image"}
+					inputs = config.DefaultInputs()
 				}
 				models = append(models, config.ModelConfig{
 					ID: m.ID, Alias: config.SanitizeModelAlias(m.ID), Name: m.Name, Enabled: true,

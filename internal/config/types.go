@@ -165,6 +165,10 @@ func (m ModelConfig) AllowsRole(role string) bool {
 	return false
 }
 
+// DefaultInputs is what a model accepts when nothing says otherwise. Users
+// untick image for a text-only model.
+func DefaultInputs() []string { return []string{"text", "image"} }
+
 func (m ModelConfig) SupportsMedia(kind string) bool {
 	for _, in := range m.Inputs {
 		if in == kind {
