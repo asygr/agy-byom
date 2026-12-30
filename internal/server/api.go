@@ -675,10 +675,13 @@ func (s *Server) handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 		}
 		out := make([]map[string]any, 0, len(models))
 		for _, m := range models {
-			inputs := []string{"text"}
-			for _, in := range m.Inputs {
-				if strings.EqualFold(in, "IMAGE") {
-					inputs = append(inputs, "image")
+			inputs := config.DefaultInputs()
+			if len(m.Inputs) > 0 {
+				inputs = []string{"text"}
+				for _, in := range m.Inputs {
+					if strings.EqualFold(in, "IMAGE") {
+						inputs = append(inputs, "image")
+					}
 				}
 			}
 			reasoning := strings.Contains(strings.ToLower(m.ID), "claude") || m.ID == "auto"
@@ -1062,12 +1065,27 @@ func (s *Server) enrichUnderSkySpecs(ctx context.Context, cfg config.Config, pro
 		}
 		if len(models[i].Inputs) == 0 && sp.vision != nil {
 			if *sp.vision {
-				models[i].Inputs = []string{"text", "image"}
+				models[i].Inputs = config.DefaultInputs()
 			} else {
 				models[i].Inputs = []string{"text"}
 			}
 		}
 	}
+}
+
+// discoveryVision reads a listing's yes/no image flag, when it has one.
+func discoveryVision(object map[string]any) (vision, known bool) {
+	if capabilities, ok := object["capabilities"].(map[string]any); ok {
+		if vision, known = capabilities["vision"].(bool); known {
+			return vision, true
+		}
+	}
+	for _, key := range []string{"supports_vision", "supports_image_input", "supports_image_in"} {
+		if vision, known = object[key].(bool); known {
+			return vision, true
+		}
+	}
+	return false, false
 }
 
 func discoveryString(object map[string]any, keys ...string) string {
@@ -1204,6 +1222,12 @@ func parseDiscoveredModel(raw any, kind string, isGoogleAI bool) (discoveredMode
 					seen[input] = true
 				}
 			}
+		}
+	}
+	if vision, ok := discoveryVision(object); ok && len(model.Inputs) == 0 {
+		model.Inputs = []string{"text"}
+		if vision {
+			model.Inputs = config.DefaultInputs()
 		}
 	}
 	if price, ok := object["pricing"].(map[string]any); ok {
