@@ -333,7 +333,9 @@ func (s *Server) proxyUpstreamAndMutateJSON(
 	}
 
 	var doc map[string]any
-	if err := json.Unmarshal(rawBody, &doc); err != nil {
+	// A JSON "null" decodes without error into a nil map, which mutate cannot write to.
+	if err := json.Unmarshal(rawBody, &doc); err != nil || doc == nil {
+		log.Printf("[cloudcode] warning: %s answered 200 without a JSON object (content-type %q, %d bytes); forwarded unchanged, no BYOM entries added", r.URL.Path, resp.Header.Get("Content-Type"), len(rawBody))
 		copyResponseHeaders(w.Header(), resp.Header, true)
 		w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
 		w.WriteHeader(http.StatusOK)
