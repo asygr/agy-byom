@@ -6,6 +6,9 @@ All notable changes to **agy-byom** are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+- The gateway no longer panics when Google answers a catalog or experiment request with a JSON `null`, and it now logs any 200 answer it cannot add BYOM entries to.
+
 ## [1.6.1] - 2026-12-30
 
 ### Fixed
