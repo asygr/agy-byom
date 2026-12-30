@@ -6,6 +6,9 @@ All notable changes to **agy-byom** are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+- **New models accept text and image by default.** This applies to `add-provider`, `detect-local`, BYOM Studio, and discovery when the provider does not say what a model accepts. For a text-only model, untick **Image** in BYOM Studio. Curated text-only presets, providers that report no vision and inputs you already saved are unchanged. A hand-written `config.json` entry without `inputs` now accepts images too ([#141](https://github.com/minhdevtry/agy-byom/issues/141)).
+
 ## [1.6.1] - 2026-12-30
 
 ### Fixed
